@@ -4,6 +4,16 @@ Projeto da disciplina de DevOps na Prática (UFLA) para a atividade "Pipeline de
 para um microsserviço". Cobre a Parte 1 do enunciado: microsserviço com testes, pipeline de
 CI/CD (teste → build → deploy) no GitHub Actions, manifestos Kubernetes e job HCL do Nomad.
 
+> **Nota sobre a aba "Actions" deste repositório**: a conta do GitHub usada para publicar este
+> repositório está com um bloqueio de cobrança (*"account is locked due to a billing issue"*),
+> então o GitHub Actions não consegue nem iniciar os runs aqui — isso é uma restrição da conta,
+> não um defeito do workflow. Por isso, todo o pipeline (`test` → `build` → `deploy`) foi
+> validado localmente com a ferramenta **`act`**, que executa o mesmo arquivo
+> `.github/workflows/ci-cd.yml` simulando o ambiente real do GitHub Actions — os três jobs
+> rodaram com sucesso, incluindo a criação de um cluster Kubernetes (`kind`) e o deploy real da
+> aplicação nele. Assim que o bloqueio de cobrança for resolvido, o mesmo workflow roda
+> normalmente nos runners hospedados pelo GitHub, sem nenhuma alteração.
+
 ## Estrutura
 
 ```
@@ -57,11 +67,12 @@ O roteiro de apresentação da Parte 2 (vídeo explicativo) está em PDF, fora d
   os 3 jobs (`test`, `build`, `deploy` — este último criando seu próprio cluster kind dentro do
   "runner" e repetindo a validação do deploy) rodaram do início ao fim com sucesso.
 
-O que **não foi e não pôde ser validado** nesta sessão: a execução real no GitHub Actions
-hospedado pela GitHub (login de verdade no GHCR, push real da imagem) — isso depende de existir
-um repositório remoto no GitHub, o que ainda não foi criado. O workflow está pronto para isso:
-basta criar o repositório no GitHub, dar `git push`, e o pipeline roda normalmente (a etapa de
-login/push do GHCR só é pulada durante a validação local com `act`).
+O que **não foi e não pôde ser validado**: a execução real nos runners hospedados pelo GitHub
+(login de verdade no GHCR, push real da imagem). O repositório já foi publicado em
+`https://github.com/JoaoVictorMatos/ufla-devops-task-api-cicd`, mas a conta está com um
+bloqueio de cobrança que impede o GitHub Actions de iniciar qualquer run (ver nota no topo
+deste README). O workflow está pronto para rodar normalmente assim que isso for resolvido —
+nenhuma alteração de código é necessária.
 
 ## Comandos para reproduzir cada etapa
 
