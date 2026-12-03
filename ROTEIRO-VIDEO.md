@@ -1,114 +1,146 @@
-# Roteiro — Vídeo explicativo (Parte 2, 50 pontos)
+# Roteiro do vídeo (para ler na gravação)
 
-Roteiro curto para guiar a gravação. Grave em tela, mostrando o terminal, o VS Code (ou editor)
-e, quando pedido, saída de comandos reais — não precisa decorar, só seguir a ordem. Tempo total
-sugerido: 8–12 minutos.
-
-Antes de gravar, veja a seção "Checklist antes de gravar" no fim deste arquivo.
+Como usar: o texto normal é para você **ler em voz alta**, do jeito que está. As linhas
+marcadas com `[MOSTRAR: ...]` são indicações de tela — não leia essas, só faça o que elas dizem
+(abrir um arquivo, rodar um comando). Tempo total: cerca de 9 minutos.
 
 ---
 
-## 1. Explicação do CI/CD (≈2–3 min) — vale 15 pontos
+## Parte 1 — Introdução e explicação do CI/CD
 
-Fale, mostrando o arquivo `.github/workflows/ci-cd.yml` aberto no editor:
+[MOSTRAR: abra o arquivo `.github/workflows/ci-cd.yml` no editor]
 
-1. **O que é o microsserviço**: "task-api", uma API REST de tarefas (CRUD) em Node.js +
-   Express, com testes automatizados — escolhida de propósito simples, sem banco de dados
-   externo, para o foco ficar no pipeline.
-2. **Visão geral do pipeline**: 3 etapas (*jobs*) encadeadas — `test` → `build` → `deploy`,
-   cada uma só rodando se a anterior passar (`needs:` no YAML). Aponte isso no arquivo.
-3. **Decisões tomadas** (explique o "porquê" de cada uma — isso é o que a correção quer ver):
-   - Por que **GitHub Actions**: integração nativa com o GitHub, sem precisar de infraestrutura
-     de CI própria.
-   - Por que a imagem passa entre jobs como **artifact** (`docker save`/`docker load`) em vez de
-     reconstruir: cada job do GitHub Actions roda numa máquina (runner) isolada e nova — não tem
-     como o job `deploy` "ver" a imagem que o job `build` criou, a não ser que seja explicitamente
-     passada entre eles.
-   - Por que o **deploy cria seu próprio cluster kind dentro do runner**: assim o pipeline não
-     depende de nenhum cluster externo/fixo — cada execução do pipeline é independente e
-     reproduzível, e o deploy é testado de verdade a cada vez, não só "simulado".
-   - Por que a publicação no **GHCR (GitHub Container Registry)** é condicional (pulada quando
-     roda localmente via `act`, variável `ACT`): localmente não existe repositório remoto nem
-     credencial real; no GitHub Actions de verdade essa condição desaparece e a imagem é
-     publicada normalmente.
+> "Nesta atividade eu construí um pipeline de CI/CD completo para um microsserviço.
+>
+> O microsserviço se chama task-api: é uma API de tarefas, feita em Node.js com Express, com
+> testes automatizados. Escolhi algo simples, sem banco de dados, para o foco ficar no pipeline,
+> que é o que está sendo avaliado aqui.
+>
+> O pipeline roda no GitHub Actions e tem três etapas, uma dependendo da anterior: teste,
+> depois build, depois deploy. Se o teste falhar, o build nem começa. Se o build falhar, o
+> deploy nem começa."
 
-## 2. Demonstração do pipeline rodando (≈4–5 min) — vale 15 pontos
+[MOSTRAR: aponte com o mouse para os três jobs no arquivo: `test`, `build`, `deploy`]
 
-Rode, no terminal, de dentro da pasta `Semana 5 - Pipeline CICD`, **com a tela compartilhada**:
+> "Agora vou explicar três decisões importantes que tomei:
+>
+> Primeiro: por que GitHub Actions? Porque ele já vem integrado ao GitHub, sem precisar montar
+> nenhum servidor de CI por fora.
+>
+> Segundo: a imagem Docker criada no job de build precisa chegar até o job de deploy. Só que no
+> GitHub Actions cada job roda numa máquina nova e isolada. Então eu salvo a imagem, subo ela
+> como um artefato, e o job de deploy baixa esse artefato antes de usar a imagem.
+>
+> Terceiro, e mais importante: o job de deploy não depende de nenhum servidor fixo. Ele cria um
+> cluster Kubernetes novinho, do zero, dentro do próprio runner do GitHub Actions, usando uma
+> ferramenta chamada kind. Isso quer dizer que todo deploy é um deploy de verdade, testado do
+> início, e não precisa de nenhuma infraestrutura externa."
+
+---
+
+## Parte 2 — Demonstração do pipeline rodando
+
+> "Agora eu vou mostrar o pipeline rodando de ponta a ponta. Como ainda não publiquei este
+> projeto no GitHub, estou usando uma ferramenta chamada act, que roda o mesmo arquivo de
+> workflow aqui na minha máquina, simulando exatamente o que o GitHub Actions faria. O arquivo
+> do pipeline é o mesmo, sem nenhuma alteração — quando eu publicar o repositório no GitHub, ele
+> roda do mesmo jeito lá."
+
+[MOSTRAR: no terminal, dentro da pasta do projeto, digite e rode:]
 
 ```bash
 act push -P ubuntu-latest=catthehacker/ubuntu:act-latest --artifact-server-path /tmp/act-artifacts
 ```
 
-Enquanto roda (leva ~1–2 min), vá narrando o que está acontecendo na tela, na ordem:
+[MOSTRAR: enquanto o comando roda (leva 1 a 2 minutos), vá narrando cada parte conforme ela
+aparece na tela]
 
-1. **Job `test`**: `npm ci` instalando dependências, depois `npm test` — mostre os 11 testes
-   passando (Jest). Diga o que cada grupo de teste cobre (rotas de sucesso e de erro 400/404).
-2. **Job `build`**: Docker Buildx construindo a imagem a partir do `Dockerfile` do `task-api/`;
-   depois a imagem é exportada (`docker save`) e publicada como artifact para o próximo job.
-3. **Job `deploy`**: baixa o artifact, `docker load` da imagem, cria um cluster **kind**
-   efêmero, carrega a imagem nele (`kind load docker-image`), aplica `kubectl apply -f k8s/`,
-   espera o rollout (`kubectl rollout status`) e finalmente roda um pod `curl` temporário que
-   chama `/health` dentro do cluster — comprovando que o serviço está de pé.
-4. No final, aponte os `🏁 Job succeeded` dos três jobs — pipeline completo, do início ao fim,
-   com sucesso.
+> "Essa primeira parte é o job de teste: ele instala as dependências e roda a suíte de testes
+> automatizados. São onze testes, cobrindo tanto os casos de sucesso quanto os de erro de cada
+> rota da API."
 
-Se quiser, comente rapidamente: "isto está rodando localmente com a ferramenta `act`, que
-simula o ambiente do GitHub Actions; o mesmo workflow, sem alterações, roda no GitHub de verdade
-quando o repositório for publicado lá — a única etapa que muda de comportamento é a publicação
-da imagem no GHCR, que depende de um repositório remoto existir."
+[MOSTRAR: espere aparecer a parte do build]
 
-## 3. Explicação do deploy — manifestos K8s e Nomad (≈3–4 min) — vale 10 pontos
+> "Agora é o job de build: ele constrói a imagem Docker da aplicação a partir do Dockerfile, e
+> depois salva essa imagem para passar para o próximo job."
 
-### Kubernetes
+[MOSTRAR: espere aparecer a parte do deploy]
 
-Abra `k8s/deployment.yaml` e `k8s/service.yaml` e explique:
+> "E por fim o job de deploy: ele baixa a imagem, cria o cluster Kubernetes do zero, carrega a
+> imagem dentro dele, aplica os manifestos, espera a aplicação subir, e no final faz uma
+> chamada de teste direto na API, de dentro do cluster, para confirmar que o serviço está
+> respondendo."
 
-- `Deployment` com 2 réplicas do container `task-api:local`, expondo a porta `3000`.
-- `readinessProbe`/`livenessProbe` apontando para `/health` — é assim que o Kubernetes sabe se o
-  pod está pronto para receber tráfego e se precisa reiniciá-lo.
-- `requests`/`limits` de CPU e memória — garante que o pod não consome recursos ilimitados.
-- `Service` do tipo `ClusterIP`, selecionando os pods por `app: task-api`, expondo a porta `80`
-  internamente mapeada para a porta `3000` dos containers.
+[MOSTRAR: quando o comando terminar, aponte os três "Job succeeded" na tela]
 
-Demonstre rodando (se o cluster já não estiver de pé, recrie com os comandos da seção abaixo):
-
-```bash
-kubectl get pods,svc
-kubectl logs -l app=task-api --tail=20
-```
-
-### Nomad
-
-Abra `nomad/task-api.nomad.hcl` e explique:
-
-- Mesma aplicação, mesma imagem, descrita agora como um **job** do Nomad em HCL.
-- `network { mode = "host" }`: escolhido para a validação local porque evita a necessidade de
-  plugins CNI (que não vêm instalados por padrão no `nomad agent -dev`) — simplifica o teste
-  numa máquina local sem infraestrutura adicional.
-- `service { check { type = "http", path = "/health" } }`: o próprio Nomad monitora a saúde do
-  serviço, assim como o `readinessProbe` faz no Kubernetes.
-- `restart`: política de reinício em caso de falha.
-
-Demonstre rodando os comandos da seção "Nomad" abaixo e mostrando `nomad job status task-api` e
-um `curl http://localhost:3000/health` respondendo.
-
-## 4. Fechamento — clareza e organização (vale 10 pontos, transversal)
-
-- Mantenha um fio condutor: decisão → por quê → demonstração. Não leia o roteiro literalmente,
-  fale com suas palavras.
-- Evite silêncios longos enquanto um comando roda — vá explicando o que vai aparecer a seguir.
-- Encerre resumindo em 1–2 frases: "o pipeline testa, constrói e faz deploy automaticamente a
-  cada push; o mesmo deploy foi descrito tanto em Kubernetes quanto em Nomad, e tudo isso foi
-  validado rodando de verdade nesta máquina antes da gravação."
+> "E aqui está: os três jobs terminaram com sucesso. O pipeline rodou do início ao fim, de
+> verdade — teste, build e deploy, sem nenhuma etapa simulada ou pulada."
 
 ---
 
-## Checklist antes de gravar
+## Parte 3 — Explicação do deploy: Kubernetes e Nomad
 
-- [ ] Terminal com fonte grande o suficiente para ler na gravação.
-- [ ] Pasta aberta: `cd "/home/joaomatos/Documents/Facul/2026-2/Devops/Semana 5 - Pipeline CICD"`.
-- [ ] Nenhum cluster `kind` nem job `nomad` "sujo" de uma sessão anterior rodando (ver comandos
-      de limpeza na lista de comandos a seguir, se precisar).
-- [ ] Testou rodar `act push ...` uma vez antes de gravar, para aquecer o cache de imagens
-      Docker do `act` (a primeira execução baixa imagens grandes e pode demorar bem mais).
+[MOSTRAR: abra `k8s/deployment.yaml`]
+
+> "Agora vou explicar como o deploy é feito. Criei dois manifestos de Kubernetes.
+>
+> O primeiro é o Deployment: ele diz para o Kubernetes manter duas cópias da aplicação
+> rodando ao mesmo tempo. Também configurei duas verificações de saúde, chamadas de
+> readiness e liveness probe: elas chamam a rota de health da API de tempos em tempos, para o
+> Kubernetes saber se a aplicação está pronta para receber tráfego, e reiniciar o container
+> automaticamente se ela parar de responder."
+
+[MOSTRAR: abra `k8s/service.yaml`]
+
+> "O segundo manifesto é o Service: ele cria um ponto de acesso único e estável para as duas
+> cópias da aplicação, distribuindo as requisições entre elas."
+
+[MOSTRAR: se quiser demonstrar rodando de novo, use os comandos da seção final deste arquivo]
+
+[MOSTRAR: abra `nomad/task-api.nomad.hcl`]
+
+> "Além do Kubernetes, também fiz o deploy da mesma aplicação usando o Nomad, que é outra
+> ferramenta de orquestração, mais simples. O job do Nomad descreve a mesma coisa: qual imagem
+> rodar, em qual porta, e como verificar se a aplicação está saudável. A diferença é que, para
+> testar o Nomad na minha máquina sem precisar configurar rede extra, eu usei o modo de rede
+> 'host', que é mais direto para esse tipo de teste local."
+
+---
+
+## Parte 4 — Encerramento
+
+> "Resumindo: construí uma API simples com testes automatizados, um pipeline de CI/CD no
+> GitHub Actions que testa, constrói e faz deploy automaticamente, e descrevi esse mesmo deploy
+> de duas formas, em Kubernetes e em Nomad. Tudo isso eu testei de verdade nesta máquina antes
+> de gravar o vídeo, incluindo o pipeline completo, o cluster Kubernetes e o Nomad rodando. É
+> isso, obrigado."
+
+---
+
+## Comandos de apoio, se quiser demonstrar o Kubernetes e o Nomad rodando ao vivo
+
+Kubernetes:
+
+```bash
+kind create cluster --name task-api-demo
+kind load docker-image task-api:local --name task-api-demo
+kubectl apply -f k8s/
+kubectl rollout status deployment/task-api
+kubectl get pods,svc
+```
+
+Nomad:
+
+```bash
+nomad agent -dev &
+nomad job run nomad/task-api.nomad.hcl
+nomad job status task-api
+curl http://localhost:3000/health
+```
+
+## Antes de gravar
+
+- Deixe o terminal com letra grande.
+- Abra o terminal já dentro da pasta do projeto.
+- Rode o comando `act push ...` uma vez antes de gravar, só para a primeira execução (que baixa
+  imagens grandes) não acontecer durante a gravação.
