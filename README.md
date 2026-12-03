@@ -16,10 +16,12 @@ Semana 5 - Pipeline CICD/
 ├── k8s/
 │   ├── deployment.yaml            # Deployment (2 réplicas, probes de /health)
 │   └── service.yaml               # Service ClusterIP expondo a porta 80 → 3000
-├── nomad/
-│   └── task-api.nomad.hcl         # job do Nomad (modo dev)
-└── ROTEIRO-VIDEO.md               # roteiro para a Parte 2 (vídeo explicativo)
+└── nomad/
+    └── task-api.nomad.hcl         # job do Nomad (modo dev)
 ```
+
+O roteiro de apresentação da Parte 2 (vídeo explicativo) está em PDF, fora desta pasta, em
+`../Roteiro do Video - Semana 5.pdf`.
 
 ## Decisões de arquitetura (resumo para o vídeo)
 
@@ -40,8 +42,7 @@ Semana 5 - Pipeline CICD/
 - **Kubernetes vs. Nomad**: os manifestos K8s (`k8s/`) e o job do Nomad (`nomad/`) descrevem o
   *mesmo* deploy (mesma imagem, mesma porta, mesmo health-check) em duas ferramentas diferentes,
   para fins de comparação/aprendizado — o pipeline do GitHub Actions usa o caminho Kubernetes
-  (via kind); o Nomad foi validado manualmente em modo dev (ver `ROTEIRO-VIDEO.md` e a seção de
-  comandos abaixo).
+  (via kind); o Nomad foi validado manualmente em modo dev (ver a seção de comandos abaixo).
 
 ## O que foi validado nesta sessão (de verdade, não só escrito)
 
@@ -64,5 +65,5 @@ login/push do GHCR só é pulada durante a validação local com `act`).
 
 ## Comandos para reproduzir cada etapa
 
-Ver a seção final da resposta que acompanha este projeto (ou `ROTEIRO-VIDEO.md`) para a lista
-completa e comentada de comandos — teste, build, kind, Nomad e `act`.
+Ver `../Roteiro do Video - Semana 5.pdf` para a lista completa e comentada de comandos —
+teste, build, kind, Nomad e `act`.
