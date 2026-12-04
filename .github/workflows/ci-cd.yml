@@ -72,7 +72,7 @@ jobs:
         with:
           context: ./task-api
           push: ${{ !env.ACT }}
-          load: ${{ env.ACT == 'true' }}
+          load: true
           tags: |
             ${{ steps.image-name.outputs.image }}:latest
             ${{ steps.image-name.outputs.image }}:${{ github.sha }}
